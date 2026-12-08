@@ -128,9 +128,9 @@
             <span class="metric-footnote">Demandas finalizadas</span>
           </div>
           <div class="metric-card">
-            <span class="metric-title">Categoria Frequente</span>
-            <span class="metric-value" id="metricTopCat" style="font-size: 16px;">N/A</span>
-            <span class="metric-footnote">Maior incidência operacional</span>
+            <span class="metric-title">Redirecionadas</span>
+            <span class="metric-value" id="metricRedirecionadas">0</span>
+            <span class="metric-footnote">Encaminhadas a outra área</span>
           </div>
         </div>
 
@@ -155,6 +155,37 @@
                 <p class="chart-card-subtitle">Ofícios, Procon, Parlamentar, etc.</p>
               </div>
             </div>
+            <div class="chart-filter-bar" id="tipoFilterBar">
+              <div class="chart-filter-dropdown" id="tipoFiltroMesDropdown">
+                <button type="button" class="btn btn-secondary chart-filter-toggle" id="tipoFiltroMesToggle" aria-haspopup="true" aria-expanded="false">
+                  Meses: <span id="tipoFiltroMesResumo">Mês atual</span> ▾
+                </button>
+                <div class="chart-filter-panel" id="tipoFiltroMesPanel" hidden>
+                  <div class="chart-filter-panel-actions">
+                    <button type="button" class="btn btn-secondary" id="tipoFiltroMesMarcarTodos">Selecionar todos</button>
+                    <button type="button" class="btn btn-secondary" id="tipoFiltroMesDesmarcarTodos">Desmarcar todos</button>
+                  </div>
+                  <div class="chart-filter-options" id="tipoFiltroMesOpcoes"></div>
+                </div>
+              </div>
+              <div class="chart-filter-dropdown" id="tipoFiltroDropdown">
+                <button type="button" class="btn btn-secondary chart-filter-toggle" id="tipoFiltroToggle" aria-haspopup="true" aria-expanded="false">
+                  Tipos: <span id="tipoFiltroResumo">Todos</span> ▾
+                </button>
+                <div class="chart-filter-panel" id="tipoFiltroPanel" hidden>
+                  <div class="chart-filter-panel-actions">
+                    <button type="button" class="btn btn-secondary" id="tipoFiltroMarcarTodos">Selecionar todos</button>
+                    <button type="button" class="btn btn-secondary" id="tipoFiltroDesmarcarTodos">Desmarcar todos</button>
+                  </div>
+                  <div class="chart-filter-options" id="tipoFiltroOpcoes"></div>
+                </div>
+              </div>
+              <div class="chart-view-toggle" role="group" aria-label="Forma de exibição">
+                <button type="button" class="active" id="tipoFiltroViewTotal" aria-pressed="true">Total</button>
+                <button type="button" id="tipoFiltroViewMensal" aria-pressed="false">Mensal</button>
+              </div>
+              <button type="button" class="btn btn-secondary chart-filter-clear" id="tipoFiltroLimpar" title="Volta ao mês atual com todos os tipos marcados">Limpar</button>
+            </div>
             <div class="chart-canvas-wrapper">
               <canvas id="chartTipo"></canvas>
             </div>
@@ -163,12 +194,47 @@
           <div class="chart-card">
             <div class="chart-card-header">
               <div>
-                <h3 class="chart-card-title">Distribuição por Status</h3>
-                <p class="chart-card-subtitle">Volume geral do andamento das demandas</p>
+                <h3 class="chart-card-title">Motivo da Requisição - Subcategoria</h3>
+                <p class="chart-card-subtitle">PFC, Parcelamento Irregular Solo, Reanálise, etc.</p>
               </div>
             </div>
+            <div class="chart-focus-chip" id="subFiltroFoco" hidden>
+              <span>Categoria: <strong id="subFiltroFocoNome"></strong></span>
+              <button type="button" id="subFiltroFocoLimpar" title="Mostrar todas as categorias" aria-label="Remover filtro de categoria">✕</button>
+            </div>
+            <div class="chart-filter-bar" id="subFilterBar">
+              <div class="chart-filter-dropdown" id="subFiltroMesDropdown">
+                <button type="button" class="btn btn-secondary chart-filter-toggle" id="subFiltroMesToggle" aria-haspopup="true" aria-expanded="false">
+                  Meses: <span id="subFiltroMesResumo">Mês atual</span> ▾
+                </button>
+                <div class="chart-filter-panel" id="subFiltroMesPanel" hidden>
+                  <div class="chart-filter-panel-actions">
+                    <button type="button" class="btn btn-secondary" id="subFiltroMesMarcarTodos">Selecionar todos</button>
+                    <button type="button" class="btn btn-secondary" id="subFiltroMesDesmarcarTodos">Desmarcar todos</button>
+                  </div>
+                  <div class="chart-filter-options" id="subFiltroMesOpcoes"></div>
+                </div>
+              </div>
+              <div class="chart-filter-dropdown" id="subFiltroDropdown">
+                <button type="button" class="btn btn-secondary chart-filter-toggle" id="subFiltroToggle" aria-haspopup="true" aria-expanded="false">
+                  Subcategorias: <span id="subFiltroResumo">Todas</span> ▾
+                </button>
+                <div class="chart-filter-panel" id="subFiltroPanel" hidden>
+                  <div class="chart-filter-panel-actions">
+                    <button type="button" class="btn btn-secondary" id="subFiltroMarcarTodos">Selecionar todos</button>
+                    <button type="button" class="btn btn-secondary" id="subFiltroDesmarcarTodos">Desmarcar todos</button>
+                  </div>
+                  <div class="chart-filter-options" id="subFiltroOpcoes"></div>
+                </div>
+              </div>
+              <div class="chart-view-toggle" role="group" aria-label="Forma de exibição">
+                <button type="button" class="active" id="subFiltroViewTotal" aria-pressed="true">Total</button>
+                <button type="button" id="subFiltroViewMensal" aria-pressed="false">Mensal</button>
+              </div>
+              <button type="button" class="btn btn-secondary chart-filter-clear" id="subFiltroLimpar" title="Volta ao mês atual com todas as subcategorias marcadas">Limpar</button>
+            </div>
             <div class="chart-canvas-wrapper">
-              <canvas id="chartStatus"></canvas>
+              <canvas id="chartSubcategoria"></canvas>
             </div>
           </div>
 
@@ -176,8 +242,39 @@
             <div class="chart-card-header">
               <div>
                 <h3 class="chart-card-title">Top Categorias de Demanda</h3>
-                <p class="chart-card-subtitle">Volume das principais naturezas de processo</p>
+                <p class="chart-card-subtitle">Volume das principais naturezas de processo · clique numa barra para ver as subcategorias</p>
               </div>
+            </div>
+            <div class="chart-filter-bar" id="catFilterBar">
+              <div class="chart-filter-dropdown" id="catFiltroMesDropdown">
+                <button type="button" class="btn btn-secondary chart-filter-toggle" id="catFiltroMesToggle" aria-haspopup="true" aria-expanded="false">
+                  Meses: <span id="catFiltroMesResumo">Mês atual</span> ▾
+                </button>
+                <div class="chart-filter-panel" id="catFiltroMesPanel" hidden>
+                  <div class="chart-filter-panel-actions">
+                    <button type="button" class="btn btn-secondary" id="catFiltroMesMarcarTodos">Selecionar todos</button>
+                    <button type="button" class="btn btn-secondary" id="catFiltroMesDesmarcarTodos">Desmarcar todos</button>
+                  </div>
+                  <div class="chart-filter-options" id="catFiltroMesOpcoes"></div>
+                </div>
+              </div>
+              <div class="chart-filter-dropdown" id="catFiltroDropdown">
+                <button type="button" class="btn btn-secondary chart-filter-toggle" id="catFiltroToggle" aria-haspopup="true" aria-expanded="false">
+                  Categorias: <span id="catFiltroResumo">Todas</span> ▾
+                </button>
+                <div class="chart-filter-panel" id="catFiltroPanel" hidden>
+                  <div class="chart-filter-panel-actions">
+                    <button type="button" class="btn btn-secondary" id="catFiltroMarcarTodos">Selecionar todos</button>
+                    <button type="button" class="btn btn-secondary" id="catFiltroDesmarcarTodos">Desmarcar todos</button>
+                  </div>
+                  <div class="chart-filter-options" id="catFiltroOpcoes"></div>
+                </div>
+              </div>
+              <div class="chart-view-toggle" role="group" aria-label="Forma de exibição">
+                <button type="button" class="active" id="catFiltroViewTotal" aria-pressed="true">Total</button>
+                <button type="button" id="catFiltroViewMensal" aria-pressed="false">Mensal</button>
+              </div>
+              <button type="button" class="btn btn-secondary chart-filter-clear" id="catFiltroLimpar" title="Volta ao mês atual com todas as categorias marcadas">Limpar</button>
             </div>
             <div class="chart-canvas-wrapper">
               <canvas id="chartCategoria"></canvas>
@@ -218,11 +315,53 @@
             <div class="chart-card-header">
               <div>
                 <h3 class="chart-card-title">Carga de Trabalho por Responsável</h3>
-                <p class="chart-card-subtitle">Demandas concluídas, em análise e redirecionadas por membro da equipe</p>
+                <p class="chart-card-subtitle">Demandas concluídas, em análise e redirecionadas por membro da equipe · clique no nome de um colaborador para ver a evolução mensal dele</p>
               </div>
             </div>
             <div class="chart-canvas-wrapper" style="height: 340px;">
               <canvas id="chartResponsavel"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Grafico Evolucao Mensal de Entrada -->
+        <div class="charts-grid" style="grid-template-columns: 1fr; margin-bottom: 24px;">
+          <div class="chart-card">
+            <div class="chart-card-header">
+              <div>
+                <h3 class="chart-card-title">Evolução Mensal de Entrada</h3>
+                <p class="chart-card-subtitle">Histórico de novas solicitações protocoladas · clique numa barra para ver os tipos de demanda do mês</p>
+              </div>
+            </div>
+            <div class="chart-focus-chip" id="timelineProdFoco" hidden>
+              <span>Responsável: <strong id="timelineProdFocoNome"></strong></span>
+              <button type="button" id="timelineProdFocoLimpar" title="Mostrar toda a equipe" aria-label="Remover filtro de responsável">✕</button>
+            </div>
+            <div class="chart-canvas-wrapper">
+              <canvas id="chartTimelineProd"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Grafico Tipos de Demanda por Colaborador -->
+        <div class="charts-grid" style="grid-template-columns: 1fr; margin-bottom: 24px;">
+          <div class="chart-card">
+            <div class="chart-card-header">
+              <div>
+                <h3 class="chart-card-title">Tipos de Demanda por Colaborador</h3>
+                <p class="chart-card-subtitle">Ofícios, Procon, Parlamentar, etc. tratados pelo colaborador selecionado na Carga de Trabalho</p>
+              </div>
+            </div>
+            <div class="chart-focus-chip" id="tipoProdFoco" hidden>
+              <span>Responsável: <strong id="tipoProdFocoNome"></strong></span>
+              <button type="button" id="tipoProdFocoLimpar" title="Mostrar toda a equipe" aria-label="Remover filtro de responsável">✕</button>
+            </div>
+            <div class="chart-focus-chip" id="tipoProdMesFoco" hidden>
+              <span>Mês: <strong id="tipoProdMesFocoNome"></strong></span>
+              <button type="button" id="tipoProdMesFocoLimpar" title="Mostrar todos os meses" aria-label="Remover filtro de mês">✕</button>
+            </div>
+            <div class="chart-canvas-wrapper">
+              <canvas id="chartTipoProd"></canvas>
             </div>
           </div>
         </div>
@@ -291,6 +430,44 @@
             </div>
             <div class="chart-canvas-wrapper" style="height: 320px;">
               <canvas id="chartSla"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Grafico Volume Mensal Dentro e Fora do Prazo -->
+        <div class="charts-grid" style="grid-template-columns: 1fr; margin-bottom: 24px;">
+          <div class="chart-card">
+            <div class="chart-card-header">
+              <div>
+                <h3 class="chart-card-title">Volume Mensal Dentro e Fora do Prazo</h3>
+                <p class="chart-card-subtitle">Demandas por mês de recebimento, separadas pelo cumprimento do prazo (últimos 12 meses)</p>
+              </div>
+            </div>
+            <div class="chart-filter-bar">
+              <label class="chart-filter-field">
+                <span>Colaborador</span>
+                <select id="slaMensalColaborador" class="form-control" style="width: 220px;">
+                  <option value="">Todos</option>
+                </select>
+              </label>
+            </div>
+            <div class="chart-canvas-wrapper" style="height: 320px;">
+              <canvas id="chartSlaMensal"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Grafico Tipo de Demanda (Dentro e Fora do Prazo) -->
+        <div class="charts-grid" style="grid-template-columns: 1fr; margin-bottom: 24px;">
+          <div class="chart-card">
+            <div class="chart-card-header">
+              <div>
+                <h3 class="chart-card-title">Tipo de Demanda</h3>
+                <p class="chart-card-subtitle">Volume dentro e fora do prazo por tipo de demanda (Ofícios, Procon, Parlamentar, etc.) · segue o colaborador escolhido no gráfico acima</p>
+              </div>
+            </div>
+            <div class="chart-canvas-wrapper" style="height: 320px;">
+              <canvas id="chartSlaTipo"></canvas>
             </div>
           </div>
         </div>

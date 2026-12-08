@@ -472,6 +472,174 @@ body {
   width: 100%;
 }
 
+/* Barra de filtros do grafico (Volume por Tipo de Demanda) */
+.chart-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.chart-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.chart-filter-field .form-control {
+  padding: 5px 8px;
+  font-size: 12px;
+  width: 140px;
+}
+
+.chart-filter-bar .btn {
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
+.chart-filter-dropdown {
+  position: relative;
+}
+
+.chart-filter-panel {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 50;
+  min-width: 240px;
+  background: var(--bg-card, #FFFFFF);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  padding: 10px;
+}
+
+.chart-filter-panel[hidden] {
+  display: none;
+}
+
+.chart-filter-panel-actions {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #EEF2F0;
+}
+
+.chart-filter-panel-actions .btn {
+  flex: 1;
+  padding: 4px 8px;
+  font-size: 11px;
+}
+
+.chart-filter-options {
+  max-height: 220px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.chart-filter-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  padding: 4px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+  color: var(--text-main);
+}
+
+.chart-filter-option:hover {
+  background-color: var(--cemig-green-subtle);
+}
+
+.chart-filter-option input {
+  accent-color: var(--cemig-green);
+}
+
+.chart-filter-option .chart-filter-count {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.chart-view-toggle {
+  display: inline-flex;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.chart-view-toggle button {
+  background: #FFFFFF;
+  border: none;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+.chart-view-toggle button + button {
+  border-left: 1px solid var(--border-color);
+}
+
+.chart-view-toggle button:hover {
+  background-color: var(--cemig-green-subtle);
+}
+
+.chart-view-toggle button.active {
+  background-color: var(--cemig-green);
+  color: #FFFFFF;
+}
+
+/* Aviso de categoria em foco (grafico de Subcategoria) */
+.chart-focus-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  margin-bottom: 10px;
+  padding: 4px 6px 4px 12px;
+  background-color: var(--cemig-green-light);
+  border: 1px solid #C0D3C7;
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--cemig-green-dark);
+}
+
+.chart-focus-chip[hidden] {
+  display: none;
+}
+
+.chart-focus-chip button {
+  border: none;
+  background: transparent;
+  color: var(--cemig-green-dark);
+  font-size: 12px;
+  font-weight: 700;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.chart-focus-chip button:hover {
+  background-color: #FFFFFF;
+}
+
+.chart-filter-empty {
+  font-size: 12px;
+  color: var(--text-muted);
+  padding: 4px 6px;
+}
+
 /* ==========================================================================
    FORMULÁRIOS & CARDS
    ========================================================================== */

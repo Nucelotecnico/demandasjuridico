@@ -55,55 +55,48 @@ class ChartsManager {
   // Inicializacao dos graficos
   init() {
     this.initTimelineChart();
+    this.initTipoProdChart();
     this.initTipoChart();
-    this.initStatusChart();
+    this.initSubcategoriaChart();
     this.initCategoriaChart();
     this.initResponsavelChart();
     this.initSlaChart();
+    this.initSlaMensalChart();
+    this.initSlaTipoChart();
   }
 
-  // Grafico 1: Status (Convertido de Rosca/Pizza para BARRAS)
-  initStatusChart() {
-    const ctx = document.getElementById('chartStatus');
+  // Grafico 1: Motivo da Requisicao - Subcategoria (Barras Horizontais com valores à direita)
+  initSubcategoriaChart() {
+    const ctx = document.getElementById('chartSubcategoria');
     if (!ctx) return;
-    this.charts.status = new Chart(ctx, {
+    this.charts.subcategoria = new Chart(ctx, {
       type: 'bar',
       data: {
-        labels: ['Concluído', 'Em Análise', 'Redirecionado'],
+        labels: [],
         datasets: [{
-          label: 'Total por Status',
-          data: [0, 0, 0],
-          backgroundColor: ['#008542', '#FF6A00', '#A87C52'],
-          borderRadius: 6,
-          borderWidth: 0
+          label: 'Demandas por Subcategoria',
+          data: [],
+          backgroundColor: '#008542',
+          borderRadius: 4
         }]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        indexAxis: 'y',
         plugins: {
-          legend: { display: false },
-          tooltip: {
-            callbacks: {
-              label: function(ctx) {
-                const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
-                const val = ctx.raw || 0;
-                const pct = total ? ((val / total) * 100).toFixed(1) : 0;
-                return ` ${ctx.label}: ${val} (${pct}%)`;
-              }
-            }
-          }
+          legend: { display: false }
         },
         scales: {
           x: {
-            grid: { display: false },
-            ticks: { font: { size: 12, weight: '700' }, color: '#334155' }
+            beginAtZero: true,
+            grace: '18%',
+            grid: { color: '#f1f5f9' },
+            ticks: { precision: 0 }
           },
           y: {
-            beginAtZero: true,
-            grace: '15%',
-            ticks: { precision: 0, font: { size: 11 } },
-            grid: { color: '#f1f5f9' }
+            grid: { display: false },
+            ticks: { font: { size: 11, weight: '600' }, color: '#334155' }
           }
         }
       }
@@ -248,6 +241,13 @@ class ChartsManager {
         }
       }
     });
+
+    // Os nomes ficam fora da area do grafico, onde o onClick do Chart.js nao dispara:
+    // por isso o clique e o cursor sao tratados direto no canvas.
+    ctx.addEventListener('click', e => this.onResponsavelClick(e));
+    ctx.addEventListener('mousemove', e => {
+      ctx.style.cursor = this.getResponsavelNoEixo(e) !== null ? 'pointer' : 'default';
+    });
   }
 
   // Grafico 5: Top Categorias (Barras com valores acima)
@@ -268,6 +268,11 @@ class ChartsManager {
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        // Clique numa barra filtra o grafico de Subcategoria por aquela categoria
+        onClick: (evt, elements) => this.onCategoriaClick(elements),
+        onHover: (evt, elements) => {
+          evt.native.target.style.cursor = elements.length ? 'pointer' : 'default';
+        },
         plugins: {
           legend: { display: false }
         },
@@ -288,10 +293,44 @@ class ChartsManager {
   }
 
   // Grafico 6: Evolucao Temporal Mensal (Convertido para BARRAS com valores externos)
+  // Desenhado em dois lugares: Painel (chartTimeline) e aba Produtividade (chartTimelineProd)
   initTimelineChart() {
-    const ctx = document.getElementById('chartTimeline');
-    if (!ctx) return;
-    this.charts.timeline = new Chart(ctx, {
+    this.charts.timeline = this.createTimelineChart('chartTimeline');
+    this.charts.timelineProd = this.createTimelineChart('chartTimelineProd');
+    document.getElementById('timelineProdFocoLimpar')
+      ?.addEventListener('click', () => this.setResponsavelFoco(null));
+
+    // Produtividade: clique numa barra (mes) filtra o grafico Tipos de Demanda por Colaborador
+    const prod = this.charts.timelineProd;
+    if (prod) {
+      prod.config.options.onClick = (evt, elements) => {
+        if (!elements || !elements.length) return;
+        const ym = (this.timelineMonths || [])[elements[0].index];
+        if (ym) this.setMesFoco(this.mesFoco === ym ? null : ym);
+      };
+      prod.config.options.onHover = (evt, elements) => {
+        evt.native.target.style.cursor = elements.length ? 'pointer' : 'default';
+      };
+    }
+  }
+
+  // Define (ou remove, com null) o mes em foco ('AAAA-MM') na aba Produtividade
+  setMesFoco(ym) {
+    this.mesFoco = ym || null;
+    const chip = document.getElementById('tipoProdMesFoco');
+    const nomeEl = document.getElementById('tipoProdMesFocoNome');
+    if (chip) chip.hidden = !this.mesFoco;
+    if (nomeEl) nomeEl.textContent = this.mesFoco ? this.formatYearMonth(this.mesFoco) : '';
+    if (this.lastRecords) {
+      this.updateTimelineChart(this.lastRecords);
+      this.updateTipoProdChart(this.lastRecords);
+    }
+  }
+
+  createTimelineChart(canvasId) {
+    const ctx = document.getElementById(canvasId);
+    if (!ctx) return null;
+    return new Chart(ctx, {
       type: 'bar',
       data: {
         labels: [],
@@ -331,11 +370,14 @@ class ChartsManager {
 
     this.updateInsightsAndCards(records);
     this.updateTimelineChart(records);
+    this.updateTipoProdChart(records);
     this.updateTipoChart(records);
-    this.updateStatusChart(records);
+    this.updateSubcategoriaChart(records);
     this.updateCategoriaChart(records);
     this.updateResponsavelChart(records);
     this.updateSlaChart(records);
+    this.updateSlaMensalChart(records);
+    this.updateSlaTipoChart(records);
   }
 
   // Calculo de metricas e atualizacao de cards (Dashboard, Produtividade e Prazos)
@@ -353,7 +395,6 @@ class ChartsManager {
     let qtdCalculoTempo = 0;
 
     const responsaveisMap = {};
-    const categoriasCount = {};
     const hoje = new Date();
     hoje.setHours(0, 0, 0, 0);
 
@@ -373,12 +414,6 @@ class ChartsManager {
       if (status === 'Concluido' || status === 'Concluído') responsaveisMap[resp].concluidas++;
       else if (status === 'Em Analise' || status === 'Em Análise') responsaveisMap[resp].analise++;
       else if (status === 'Redirecionado') responsaveisMap[resp].redirecionado++;
-
-      // Contagem de categoria
-      const cat = (r.categoria || 'Não Especificada').trim();
-      if (cat && cat !== '-' && cat !== '_') {
-        categoriasCount[cat] = (categoriasCount[cat] || 0) + 1;
-      }
 
       // Calculo de SLA e tempo medio
       const prazoDate = r.prazo ? new Date(r.prazo + 'T00:00:00') : null;
@@ -425,16 +460,6 @@ class ChartsManager {
       }
     });
 
-    // Categoria destaque
-    let topCat = 'N/A';
-    let topCatCount = 0;
-    Object.entries(categoriasCount).forEach(([k, v]) => {
-      if (v > topCatCount) {
-        topCatCount = v;
-        topCat = k;
-      }
-    });
-
     // 1. Atualiza Cards do Dashboard Geral
     this.setTextSafe('metricTotal', total);
     this.setTextSafe('metricEmAnalise', emAnalise);
@@ -443,7 +468,7 @@ class ChartsManager {
     this.setTextSafe('metricMediaDias', `${mediaDias} d`);
     this.setTextSafe('metricAtrasadas', emAbertoAtrasadas);
     this.setTextSafe('metricTopResp', `${topResp} (${topRespCount})`);
-    this.setTextSafe('metricTopCat', `${topCat} (${topCatCount})`);
+    this.setTextSafe('metricRedirecionadas', redirecionadas);
 
     // 2. Atualiza Cards da Aba Produtividade
     this.setTextSafe('metricProdTopResp', `${topResp} (${topRespCount})`);
@@ -559,33 +584,336 @@ class ChartsManager {
     const el = document.getElementById(id);
     if (el) el.textContent = value;
   }
+  updateSubcategoriaChart(records) {
+    this.updateFilteredChart('subcategoria', records);
+  }
 
-  updateStatusChart(records) {
-    if (!this.charts.status) return;
-    let conc = 0, anal = 0, redir = 0;
-    records.forEach(r => {
-      const s = (r.status || '').trim();
-      if (s === 'Concluido' || s === 'Concluído') conc++;
-      else if (s === 'Em Analise' || s === 'Em Análise') anal++;
-      else if (s === 'Redirecionado') redir++;
+  // Normaliza o nome do tipo de demanda
+  normalizeTipo(r) {
+    let t = (r.tipo || '').trim() || 'Outros';
+    if (t.toLowerCase() === 'consumidor.gov') t = 'Consumidor.Gov';
+    return t;
+  }
+
+  // Normaliza a categoria (retorna null para registros sem categoria valida)
+  normalizeCategoria(r) {
+    const c = (r.categoria || 'Sem Categoria').trim();
+    return (c && c !== '-' && c !== '_') ? c : null;
+  }
+
+  // Normaliza a subcategoria (retorna null quando nao informada)
+  normalizeSubcategoria(r) {
+    const c = (r.subcategoria || '').trim();
+    return (c && c !== '-' && c !== '_') ? c : null;
+  }
+
+  // Configuracao dos graficos com filtro de periodo + selecao por checkbox
+  getFilterConfigs() {
+    return {
+      tipo: {
+        prefix: 'tipoFiltro', todos: 'Todos', nenhum: 'Nenhum', label: 'Total de Demandas',
+        horizontal: true, getKey: r => this.normalizeTipo(r)
+      },
+      categoria: {
+        prefix: 'catFiltro', todos: 'Todas', nenhum: 'Nenhuma', label: 'Demandas por Categoria',
+        horizontal: false, getKey: r => this.normalizeCategoria(r)
+      },
+      subcategoria: {
+        prefix: 'subFiltro', todos: 'Todas', nenhum: 'Nenhuma', label: 'Demandas por Subcategoria',
+        horizontal: true, getKey: r => this.normalizeSubcategoria(r),
+        // Quando ha uma categoria em foco (clique no grafico de Categorias), considera so ela
+        recordFilter: r => !this.categoriaFoco || this.normalizeCategoria(r) === this.categoriaFoco,
+        onLimpar: () => this.setCategoriaFoco(null)
+      }
+    };
+  }
+
+  // Clique numa barra do grafico Top Categorias
+  onCategoriaClick(elements) {
+    if (!elements || !elements.length) return;
+    const chart = this.charts.categoria;
+    const fCat = this.chartFilters && this.chartFilters.categoria;
+    if (!chart || !fCat) return;
+
+    const { index, datasetIndex } = elements[0];
+    const categoria = fCat.view === 'mensal'
+      ? chart.data.datasets[datasetIndex]?.label
+      : chart.data.labels[index];
+    if (!categoria) return;
+
+    // Clicar de novo na mesma categoria remove o foco
+    if (this.categoriaFoco === categoria) {
+      this.setCategoriaFoco(null);
+      return;
+    }
+
+    // O grafico de Subcategoria passa a usar os mesmos meses do grafico de Categorias
+    const fSub = this.initChartFilter('subcategoria');
+    fSub.months.selected = new Set(fCat.months.selected);
+    this.setCategoriaFoco(categoria);
+  }
+
+  // Define (ou remove, com null) a categoria em foco e atualiza os dois graficos
+  setCategoriaFoco(categoria) {
+    this.categoriaFoco = categoria || null;
+
+    const chip = document.getElementById('subFiltroFoco');
+    const nome = document.getElementById('subFiltroFocoNome');
+    if (chip) chip.hidden = !this.categoriaFoco;
+    if (nome) nome.textContent = this.categoriaFoco || '';
+
+    const fCat = this.chartFilters && this.chartFilters.categoria;
+    const fSub = this.chartFilters && this.chartFilters.subcategoria;
+    if (fCat) this.updateFilteredChart('categoria', fCat.records);
+    if (fSub) this.updateFilteredChart('subcategoria', fSub.records);
+  }
+
+  // Mes atual no formato AAAA-MM (data local)
+  currentYearMonth() {
+    const hoje = new Date();
+    return `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`;
+  }
+
+  // Rotulo curto do mes: 'AAAA-MM' -> 'Dez/26'
+  formatYearMonth(ym) {
+    const nomes = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+    const [a, m] = ym.split('-');
+    return `${nomes[parseInt(m, 10) - 1] || m}/${a.substring(2)}`;
+  }
+
+  // Liga um dropdown de checkboxes (abrir/fechar, marcar/desmarcar todos)
+  bindCheckboxDropdown(el, base, group, rerender) {
+    const toggle = el(base + 'Toggle');
+    const panel = el(base + 'Panel');
+    const dropdown = el(base + 'Dropdown');
+    const opcoes = el(base + 'Opcoes');
+    if (!toggle || !panel || !opcoes) return;
+
+    const fechar = () => {
+      panel.hidden = true;
+      toggle.setAttribute('aria-expanded', 'false');
+    };
+    toggle.addEventListener('click', e => {
+      e.stopPropagation();
+      panel.hidden = !panel.hidden;
+      toggle.setAttribute('aria-expanded', String(!panel.hidden));
     });
-    this.charts.status.data.datasets[0].data = [conc, anal, redir];
-    this.charts.status.update();
+    document.addEventListener('click', e => {
+      if (!panel.hidden && dropdown && !dropdown.contains(e.target)) fechar();
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && !panel.hidden) fechar();
+    });
+
+    opcoes.addEventListener('change', e => {
+      const cb = e.target;
+      if (!cb || cb.type !== 'checkbox') return;
+      if (cb.checked) group.selected.add(cb.value);
+      else group.selected.delete(cb.value);
+      rerender();
+    });
+    el(base + 'MarcarTodos')?.addEventListener('click', () => {
+      group.known.forEach(t => group.selected.add(t));
+      rerender();
+    });
+    el(base + 'DesmarcarTodos')?.addEventListener('click', () => {
+      group.selected.clear();
+      rerender();
+    });
+  }
+
+  // Liga os controles de filtro (meses e itens) de um grafico
+  initChartFilter(chartKey) {
+    this.chartFilters = this.chartFilters || {};
+    if (this.chartFilters[chartKey]) return this.chartFilters[chartKey];
+
+    const cfg = this.getFilterConfigs()[chartKey];
+    const f = {
+      cfg,
+      records: [],
+      view: 'total',
+      items: { selected: new Set(), known: new Set() },
+      // Exibicao inicial: somente o mes atual marcado
+      months: { selected: new Set([this.currentYearMonth()]), known: new Set() }
+    };
+    this.chartFilters[chartKey] = f;
+
+    const el = id => document.getElementById(cfg.prefix + id);
+    const rerender = () => this.updateFilteredChart(chartKey, f.records);
+
+    this.bindCheckboxDropdown(el, '', f.items, rerender);
+    this.bindCheckboxDropdown(el, 'Mes', f.months, rerender);
+
+    el('Limpar')?.addEventListener('click', () => {
+      f.months.selected = new Set([this.currentYearMonth()]);
+      f.items.known.forEach(t => f.items.selected.add(t));
+      if (cfg.onLimpar) cfg.onLimpar();
+      rerender();
+    });
+
+    // Botao "x" do aviso de categoria em foco (grafico de Subcategoria)
+    el('FocoLimpar')?.addEventListener('click', () => this.setCategoriaFoco(null));
+
+    // Alternancia de visao: Total x Mensal (quando o grafico oferecer)
+    const btnTotal = el('ViewTotal');
+    const btnMensal = el('ViewMensal');
+    const setView = view => {
+      f.view = view;
+      btnTotal?.classList.toggle('active', view === 'total');
+      btnMensal?.classList.toggle('active', view === 'mensal');
+      btnTotal?.setAttribute('aria-pressed', String(view === 'total'));
+      btnMensal?.setAttribute('aria-pressed', String(view === 'mensal'));
+      rerender();
+    };
+    btnTotal?.addEventListener('click', () => setView('total'));
+    btnMensal?.addEventListener('click', () => setView('mensal'));
+
+    return f;
+  }
+
+  // Renderiza a lista de checkboxes de um dropdown e o resumo do botao
+  renderCheckboxOptions(opcoesId, resumoId, values, group, counts, labelFn, textos) {
+    const opcoes = document.getElementById(opcoesId);
+    const resumo = document.getElementById(resumoId);
+
+    if (opcoes) {
+      if (values.length === 0) {
+        opcoes.innerHTML = '<div class="chart-filter-empty">Nenhum item cadastrado.</div>';
+      } else {
+        opcoes.innerHTML = values.map(v => `
+          <label class="chart-filter-option">
+            <input type="checkbox" value="${this.escapeHtml(v)}" ${group.selected.has(v) ? 'checked' : ''}>
+            <span>${this.escapeHtml(labelFn(v))}</span>
+            <span class="chart-filter-count">${counts[v] || 0}</span>
+          </label>`).join('');
+      }
+    }
+
+    if (resumo) {
+      const sel = values.filter(v => group.selected.has(v));
+      resumo.textContent = values.length > 0 && sel.length === values.length ? textos.todos
+        : sel.length === 0 ? textos.nenhum
+        : sel.length === 1 ? labelFn(sel[0])
+        : `${sel.length} de ${values.length}`;
+    }
+  }
+
+  // Atualiza um grafico aplicando os meses marcados (data de recebimento) e os itens marcados
+  updateFilteredChart(chartKey, records) {
+    const chart = this.charts[chartKey];
+    if (!chart) return;
+    const f = this.initChartFilter(chartKey);
+    f.records = records;
+    if (f.cfg.recordFilter) records = records.filter(f.cfg.recordFilter);
+    const getKey = f.cfg.getKey;
+    const prefix = f.cfg.prefix;
+
+    // Itens novos entram marcados por padrao
+    const allItems = [...new Set(records.map(getKey).filter(k => k !== null))]
+      .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    allItems.forEach(t => {
+      if (!f.items.known.has(t)) {
+        f.items.known.add(t);
+        f.items.selected.add(t);
+      }
+    });
+
+    // Meses disponiveis: os que tem demandas + o mes atual (mais recente primeiro)
+    const monthSet = new Set([this.currentYearMonth()]);
+    records.forEach(r => {
+      const d = r.data_recebida || '';
+      if (/^\d{4}-\d{2}/.test(d)) monthSet.add(d.substring(0, 7));
+    });
+    const allMonths = [...monthSet].sort().reverse();
+    allMonths.forEach(m => f.months.known.add(m));
+
+    const countByItem = {};   // itens nos meses marcados
+    const countByMonth = {};  // meses, considerando os itens marcados
+    const monthly = {};       // { 'AAAA-MM': { item: qtd } }
+    records.forEach(r => {
+      const k = getKey(r);
+      if (k === null) return;
+      const d = r.data_recebida || '';
+      if (!/^\d{4}-\d{2}/.test(d)) return;
+      const ym = d.substring(0, 7);
+      if (f.items.selected.has(k)) countByMonth[ym] = (countByMonth[ym] || 0) + 1;
+      if (!f.months.selected.has(ym)) return;
+      countByItem[k] = (countByItem[k] || 0) + 1;
+      monthly[ym] = monthly[ym] || {};
+      monthly[ym][k] = (monthly[ym][k] || 0) + 1;
+    });
+
+    this.renderCheckboxOptions(prefix + 'Opcoes', prefix + 'Resumo', allItems, f.items,
+      countByItem, v => v, { todos: f.cfg.todos, nenhum: f.cfg.nenhum });
+    this.renderCheckboxOptions(prefix + 'MesOpcoes', prefix + 'MesResumo', allMonths, f.months,
+      countByMonth, v => this.formatYearMonth(v), { todos: 'Todos', nenhum: 'Nenhum' });
+
+    const sorted = Object.entries(countByItem)
+      .filter(([t]) => f.items.selected.has(t))
+      .sort((a, b) => b[1] - a[1]);
+
+    if (f.view === 'mensal') {
+      const meses = allMonths.filter(m => f.months.selected.has(m)).sort();
+      this.renderMonthlyView(chart, sorted.map(i => i[0]), monthly, meses);
+      this.setChartOrientation(chart, false);
+      // Destaque da categoria em foco: demais categorias ficam esmaecidas
+      if (chartKey === 'categoria' && this.categoriaFoco) {
+        chart.data.datasets.forEach(ds => {
+          if (ds.label !== this.categoriaFoco) ds.backgroundColor += '40';
+        });
+      }
+    } else {
+      this.setChartOrientation(chart, f.cfg.horizontal);
+      const foco = chartKey === 'categoria' ? this.categoriaFoco : null;
+      chart.data.labels = sorted.map(i => i[0]);
+      chart.data.datasets = [{
+        label: f.cfg.label,
+        data: sorted.map(i => i[1]),
+        backgroundColor: foco ? sorted.map(i => (i[0] === foco ? '#008542' : '#B7D9C6')) : '#008542',
+        borderRadius: 4
+      }];
+      chart.options.plugins.legend.display = false;
+    }
+    // Barras horizontais: aumenta a altura conforme a quantidade de itens
+    const wrapper = chart.canvas.parentElement;
+    if (wrapper) {
+      const qtdBarras = f.view !== 'mensal' && f.cfg.horizontal ? chart.data.labels.length : 0;
+      wrapper.style.height = qtdBarras > 10 ? `${qtdBarras * 24 + 40}px` : '';
+    }
+    chart.update();
+  }
+
+  // Define barras horizontais (itens no eixo Y) ou verticais (itens/meses no eixo X)
+  setChartOrientation(chart, horizontal) {
+    const opts = chart.config.options;
+    const desejado = horizontal ? 'y' : 'x';
+    if ((opts.indexAxis || 'x') === desejado) return;
+
+    const categoria = { type: 'category', grid: { display: false }, ticks: { font: { size: 11, weight: '600' }, color: '#334155' } };
+    const valores = { type: 'linear', beginAtZero: true, grace: horizontal ? '18%' : '15%', ticks: { precision: 0, font: { size: 11 } }, grid: { color: '#f1f5f9' } };
+    opts.indexAxis = desejado;
+    opts.scales = horizontal ? { x: valores, y: categoria } : { x: categoria, y: valores };
+  }
+
+  // Visao mensal: meses marcados no eixo X e uma barra (cor) por item selecionado
+  renderMonthlyView(chart, items, monthly, meses) {
+    const palette = ['#008542', '#FF6A00', '#0284C7', '#A87C52', '#7C3AED', '#DC2626',
+      '#CA8A04', '#0F766E', '#DB2777', '#475569', '#65A30D', '#9333EA'];
+
+    chart.data.labels = meses.map(ym => this.formatYearMonth(ym));
+    chart.data.datasets = items.map((item, i) => ({
+      label: item,
+      data: meses.map(ym => (monthly[ym] && monthly[ym][item]) || 0),
+      backgroundColor: palette[i % palette.length],
+      borderRadius: 3
+    }));
+    chart.options.plugins.legend.display = true;
+    chart.options.plugins.legend.position = 'top';
+    chart.options.plugins.legend.labels = { boxWidth: 12, font: { size: 11, weight: '600' } };
   }
 
   updateTipoChart(records) {
-    if (!this.charts.tipo) return;
-    const countMap = {};
-    records.forEach(r => {
-      let t = (r.tipo || 'Outros').trim();
-      if (t.toLowerCase() === 'consumidor.gov') t = 'Consumidor.Gov';
-      countMap[t] = (countMap[t] || 0) + 1;
-    });
-
-    const sorted = Object.entries(countMap).sort((a, b) => b[1] - a[1]).slice(0, 8);
-    this.charts.tipo.data.labels = sorted.map(i => i[0]);
-    this.charts.tipo.data.datasets[0].data = sorted.map(i => i[1]);
-    this.charts.tipo.update();
+    this.updateFilteredChart('tipo', records);
   }
 
   updateSlaChart(records) {
@@ -619,13 +947,204 @@ class ChartsManager {
     this.charts.sla.update();
   }
 
+  // Aba Prazos: volume mensal dentro e fora do prazo (mes de recebimento)
+  initSlaMensalChart() {
+    const ctx = document.getElementById('chartSlaMensal');
+    if (!ctx) return;
+    this.charts.slaMensal = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: [],
+        datasets: [
+          { label: 'Dentro do Prazo', data: [], backgroundColor: '#16a34a', borderRadius: 4 },
+          { label: 'Fora do Prazo', data: [], backgroundColor: '#dc2626', borderRadius: 4 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            position: 'top',
+            labels: { boxWidth: 14, font: { size: 12, weight: '600' } }
+          },
+          tooltip: {
+            callbacks: {
+              label: ctx => {
+                const total = ctx.chart.data.datasets.reduce((soma, ds) => soma + (ds.data[ctx.dataIndex] || 0), 0);
+                const val = ctx.raw || 0;
+                const pct = total ? ((val / total) * 100).toFixed(1) : 0;
+                return ` ${ctx.dataset.label}: ${val} (${pct}%)`;
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            ticks: { font: { size: 11, weight: '600' }, color: '#334155' }
+          },
+          y: {
+            beginAtZero: true,
+            grace: '15%',
+            ticks: { precision: 0, font: { size: 11 } },
+            grid: { color: '#f1f5f9' }
+          }
+        }
+      }
+    });
+  }
+
+  // Mesma regra do grafico Cumprimento de SLA:
+  // dentro = concluida/redirecionada no prazo (ou sem datas para comparar) + em aberto com prazo vigente
+  // fora   = concluida/redirecionada apos o prazo + em aberto com prazo vencido
+  isDentroDoPrazo(r, hoje) {
+    const prazoDate = r.prazo ? new Date(r.prazo + 'T00:00:00') : null;
+    const respDate = r.data_resposta_mp ? new Date(r.data_resposta_mp + 'T00:00:00') : null;
+    const st = (r.status || '').trim();
+    if (st === 'Concluido' || st === 'Concluído' || st === 'Redirecionado') {
+      return !(respDate && prazoDate && !isNaN(prazoDate) && !isNaN(respDate) && respDate > prazoDate);
+    }
+    return !(prazoDate && !isNaN(prazoDate) && prazoDate < hoje);
+  }
+
+  // Preenche um <select> de colaborador (mantendo a escolha atual) e retorna o nome escolhido ('' = Todos)
+  syncColaboradorSelect(selectId, records, onChange) {
+    const select = document.getElementById(selectId);
+    if (!select) return '';
+    if (!select.dataset.ligado) {
+      select.dataset.ligado = '1';
+      select.addEventListener('change', onChange);
+    }
+    const atual = select.value;
+    const nomes = [...new Set(records.map(r => this.normalizeResponsavel(r)))]
+      .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    select.innerHTML = '<option value="">Todos</option>' + nomes
+      .map(n => `<option value="${this.escapeHtml(n)}">${this.escapeHtml(n)}</option>`).join('');
+    select.value = nomes.includes(atual) ? atual : '';
+    return select.value;
+  }
+
+  updateSlaMensalChart(records) {
+    const chart = this.charts.slaMensal;
+    if (!chart) return;
+    this.slaMensalRecords = records;
+    // O filtro de colaborador deste grafico tambem comanda o grafico Tipo de Demanda (aba Prazos)
+    const colaborador = this.syncColaboradorSelect('slaMensalColaborador', records, () => {
+      this.updateSlaMensalChart(this.slaMensalRecords || []);
+      this.updateSlaTipoChart(this.slaTipoRecords || []);
+    });
+    const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+    const dentro = {};
+    const fora = {};
+
+    records.forEach(r => {
+      const d = r.data_recebida || '';
+      if (!/^\d{4}-\d{2}/.test(d)) return;
+      const ym = d.substring(0, 7);
+      if (colaborador && this.normalizeResponsavel(r) !== colaborador) return;
+      const alvo = this.isDentroDoPrazo(r, hoje) ? dentro : fora;
+      alvo[ym] = (alvo[ym] || 0) + 1;
+    });
+
+    const meses = [...new Set([...Object.keys(dentro), ...Object.keys(fora)])].sort().slice(-12); // Ultimos 12 meses
+    chart.data.labels = meses.map(ym => this.formatYearMonth(ym));
+    chart.data.datasets[0].data = meses.map(ym => dentro[ym] || 0);
+    chart.data.datasets[1].data = meses.map(ym => fora[ym] || 0);
+    chart.update();
+  }
+
+  // Aba Prazos: volume dentro e fora do prazo por Tipo de Demanda
+  initSlaTipoChart() {
+    const ctx = document.getElementById('chartSlaTipo');
+    if (!ctx) return;
+    this.charts.slaTipo = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: [],
+        datasets: [
+          { label: 'Dentro do Prazo', data: [], backgroundColor: '#16a34a', borderRadius: 4 },
+          { label: 'Fora do Prazo', data: [], backgroundColor: '#dc2626', borderRadius: 4 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        indexAxis: 'y',
+        plugins: {
+          legend: {
+            position: 'top',
+            labels: { boxWidth: 14, font: { size: 12, weight: '600' } }
+          },
+          tooltip: {
+            callbacks: {
+              label: ctx => {
+                const total = ctx.chart.data.datasets.reduce((soma, ds) => soma + (ds.data[ctx.dataIndex] || 0), 0);
+                const val = ctx.raw || 0;
+                const pct = total ? ((val / total) * 100).toFixed(1) : 0;
+                return ` ${ctx.dataset.label}: ${val} (${pct}%)`;
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            beginAtZero: true,
+            grace: '18%',
+            grid: { color: '#f1f5f9' },
+            ticks: { precision: 0 }
+          },
+          y: {
+            grid: { display: false },
+            ticks: { font: { size: 11, weight: '600' }, color: '#334155' }
+          }
+        }
+      }
+    });
+  }
+
+  updateSlaTipoChart(records) {
+    const chart = this.charts.slaTipo;
+    if (!chart) return;
+    this.slaTipoRecords = records;
+    const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+    const mapa = {}; // { tipo: { dentro, fora } }
+
+    // Usa o colaborador escolhido no grafico Volume Mensal Dentro e Fora do Prazo
+    const colaborador = document.getElementById('slaMensalColaborador')?.value || '';
+
+    records.forEach(r => {
+      if (colaborador && this.normalizeResponsavel(r) !== colaborador) return;
+      const t = this.normalizeTipo(r);
+      mapa[t] = mapa[t] || { dentro: 0, fora: 0 };
+      if (this.isDentroDoPrazo(r, hoje)) mapa[t].dentro++;
+      else mapa[t].fora++;
+    });
+
+    const sorted = Object.entries(mapa).sort((a, b) => (b[1].dentro + b[1].fora) - (a[1].dentro + a[1].fora));
+    chart.data.labels = sorted.map(i => i[0]);
+    chart.data.datasets[0].data = sorted.map(i => i[1].dentro);
+    chart.data.datasets[1].data = sorted.map(i => i[1].fora);
+    // Duas barras por tipo: aumenta a altura conforme a quantidade de tipos
+    const wrapper = chart.canvas.parentElement;
+    if (wrapper) wrapper.style.height = `${Math.max(320, sorted.length * 40 + 70)}px`;
+    chart.update();
+  }
+
+  // Nome do responsavel normalizado (mesma regra em todos os graficos)
+  normalizeResponsavel(r) {
+    const resp = (r.responsavel || '').trim();
+    return (!resp || resp === '-' || resp === '_') ? 'Não Informado' : resp;
+  }
+
   updateResponsavelChart(records) {
     if (!this.charts.responsavel) return;
     const respMap = {};
 
     records.forEach(r => {
-      let resp = (r.responsavel || 'Não Informado').trim();
-      if (!resp || resp === '-' || resp === '_') resp = 'Não Informado';
+      const resp = this.normalizeResponsavel(r);
       if (!respMap[resp]) {
         respMap[resp] = { concluidos: 0, analise: 0, redirecionado: 0, total: 0 };
       }
@@ -640,40 +1159,146 @@ class ChartsManager {
       .sort((a, b) => b[1].total - a[1].total)
       .slice(0, 6);
 
-    this.charts.responsavel.data.labels = topResps.map(i => i[0]);
-    this.charts.responsavel.data.datasets[0].data = topResps.map(i => i[1].concluidos);
-    this.charts.responsavel.data.datasets[1].data = topResps.map(i => i[1].analise);
-    this.charts.responsavel.data.datasets[2].data = topResps.map(i => i[1].redirecionado);
-    this.charts.responsavel.update();
+    const chart = this.charts.responsavel;
+    const nomes = topResps.map(i => i[0]);
+    const foco = this.responsavelFoco;
+    const cores = ['#16a34a', '#ca8a04', '#0284c7'];
+    chart.data.labels = nomes;
+    chart.data.datasets[0].data = topResps.map(i => i[1].concluidos);
+    chart.data.datasets[1].data = topResps.map(i => i[1].analise);
+    chart.data.datasets[2].data = topResps.map(i => i[1].redirecionado);
+    // Colaborador em foco: as barras dos demais ficam esmaecidas
+    chart.data.datasets.forEach((ds, i) => {
+      ds.backgroundColor = foco ? nomes.map(n => (n === foco ? cores[i] : cores[i] + '40')) : cores[i];
+    });
+    chart.config.options.scales.x.ticks.font = n => ({
+      size: 12,
+      weight: foco && chart.data.labels[n.index] === foco ? '900' : '700'
+    });
+    chart.update();
+  }
+
+  // Clique no grafico Carga de Trabalho: somente no nome do colaborador (eixo X), nao nas barras
+  onResponsavelClick(evt) {
+    const index = this.getResponsavelNoEixo(evt);
+    const nome = index !== null ? this.charts.responsavel.data.labels[index] : null;
+    if (!nome) return;
+    this.setResponsavelFoco(this.responsavelFoco === nome ? null : nome);
+  }
+
+  // Indice do colaborador cujo nome (eixo X) esta sob o mouse, ou null
+  getResponsavelNoEixo(evt) {
+    const chart = this.charts.responsavel;
+    const xScale = chart && chart.scales.x;
+    if (!xScale || !chart.data.labels.length) return null;
+    const rect = chart.canvas.getBoundingClientRect();
+    const x = evt.clientX - rect.left;
+    const y = evt.clientY - rect.top;
+    if (y < xScale.top || y > xScale.bottom || x < xScale.left || x > xScale.right) return null;
+    const index = Math.round(xScale.getValueForPixel(x));
+    return index >= 0 && index < chart.data.labels.length ? index : null;
+  }
+
+  // Define (ou remove, com null) o colaborador em foco na aba Produtividade
+  setResponsavelFoco(nome) {
+    this.responsavelFoco = nome || null;
+    ['timelineProd', 'tipoProd'].forEach(id => {
+      const chip = document.getElementById(id + 'Foco');
+      const nomeEl = document.getElementById(id + 'FocoNome');
+      if (chip) chip.hidden = !this.responsavelFoco;
+      if (nomeEl) nomeEl.textContent = this.responsavelFoco || '';
+    });
+    if (this.lastRecords) {
+      this.updateTimelineChart(this.lastRecords);
+      this.updateTipoProdChart(this.lastRecords);
+      this.updateResponsavelChart(this.lastRecords);
+    }
+  }
+
+  // Aba Produtividade: tipos de demanda tratados pelo colaborador em foco (ou pela equipe toda)
+  initTipoProdChart() {
+    const ctx = document.getElementById('chartTipoProd');
+    if (!ctx) return;
+    this.charts.tipoProd = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: [],
+        datasets: [{
+          label: 'Demandas da equipe',
+          data: [],
+          backgroundColor: '#008542',
+          borderRadius: 4
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        indexAxis: 'y',
+        plugins: {
+          legend: { display: false }
+        },
+        scales: {
+          x: {
+            beginAtZero: true,
+            grace: '18%',
+            grid: { color: '#f1f5f9' },
+            ticks: { precision: 0 }
+          },
+          y: {
+            grid: { display: false },
+            ticks: { font: { size: 11, weight: '600' }, color: '#334155' }
+          }
+        }
+      }
+    });
+    document.getElementById('tipoProdFocoLimpar')
+      ?.addEventListener('click', () => this.setResponsavelFoco(null));
+    document.getElementById('tipoProdMesFocoLimpar')
+      ?.addEventListener('click', () => this.setMesFoco(null));
+  }
+
+  updateTipoProdChart(records) {
+    const chart = this.charts.tipoProd;
+    if (!chart) return;
+    const foco = this.responsavelFoco;
+    const mes = this.mesFoco;
+    const countMap = {};
+    records.forEach(r => {
+      if (foco && this.normalizeResponsavel(r) !== foco) return;
+      if (mes && (r.data_recebida || '').substring(0, 7) !== mes) return;
+      const t = this.normalizeTipo(r);
+      countMap[t] = (countMap[t] || 0) + 1;
+    });
+    const sorted = Object.entries(countMap).sort((a, b) => b[1] - a[1]);
+    chart.data.labels = sorted.map(i => i[0]);
+    chart.data.datasets[0].label = foco ? `Demandas de ${foco}` : 'Demandas da equipe';
+    chart.data.datasets[0].data = sorted.map(i => i[1]);
+    // Muitos tipos: aumenta a altura para os nomes nao se sobreporem
+    const wrapper = chart.canvas.parentElement;
+    if (wrapper) wrapper.style.height = sorted.length > 10 ? `${sorted.length * 24 + 40}px` : '';
+    chart.update();
   }
 
   updateCategoriaChart(records) {
-    if (!this.charts.categoria) return;
-    const catMap = {};
-    records.forEach(r => {
-      const c = (r.categoria || 'Sem Categoria').trim();
-      if (c && c !== '-' && c !== '_') {
-        catMap[c] = (catMap[c] || 0) + 1;
-      }
-    });
-
-    const topCats = Object.entries(catMap)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 6);
-
-    this.charts.categoria.data.labels = topCats.map(i => i[0]);
-    this.charts.categoria.data.datasets[0].data = topCats.map(i => i[1]);
-    this.charts.categoria.update();
+    this.updateFilteredChart('categoria', records);
   }
 
+  // Painel: sempre todos os registros. Produtividade: filtra pelo colaborador em foco
   updateTimelineChart(records) {
-    if (!this.charts.timeline) return;
+    this.lastRecords = records;
+    const alvos = [this.charts.timeline, this.charts.timelineProd].filter(Boolean);
+    if (!alvos.length) return;
     const monthMap = {};
+    const monthMapFoco = {};
+    const foco = this.responsavelFoco;
 
     records.forEach(r => {
       if (r.data_recebida && r.data_recebida.length >= 7) {
         const ym = r.data_recebida.substring(0, 7); // 'AAAA-MM'
         monthMap[ym] = (monthMap[ym] || 0) + 1;
+        if (foco && this.normalizeResponsavel(r) === foco) {
+          monthMapFoco[ym] = (monthMapFoco[ym] || 0) + 1;
+        }
       }
     });
 
@@ -684,9 +1309,19 @@ class ChartsManager {
       return `${meses[parseInt(mes, 10) - 1] || mes}/${ano.substring(2)}`;
     });
 
-    this.charts.timeline.data.labels = labels;
-    this.charts.timeline.data.datasets[0].data = sortedMonths.map(k => monthMap[k]);
-    this.charts.timeline.update();
+    this.timelineMonths = sortedMonths;
+    alvos.forEach(chart => {
+      const isProd = chart === this.charts.timelineProd;
+      const filtrar = foco && isProd;
+      chart.data.labels = labels;
+      chart.data.datasets[0].label = filtrar ? `Demandas de ${foco}` : 'Novas Demandas Recebidas';
+      chart.data.datasets[0].data = sortedMonths.map(k => (filtrar ? monthMapFoco[k] || 0 : monthMap[k]));
+      // Mes em foco (somente Produtividade): demais barras ficam esmaecidas
+      chart.data.datasets[0].backgroundColor = isProd && this.mesFoco
+        ? sortedMonths.map(k => (k === this.mesFoco ? '#008542' : '#B7D9C6'))
+        : '#008542';
+      chart.update();
+    });
   }
 }
 

@@ -462,16 +462,25 @@
             <div class="chart-card-header">
               <div>
                 <h3 class="chart-card-title">Volume Mensal Dentro e Fora do Prazo</h3>
-                <p class="chart-card-subtitle">Demandas por mês de recebimento, separadas pelo cumprimento do prazo (últimos 12 meses)</p>
+                <p class="chart-card-subtitle">Demandas por mês de recebimento, separadas pelo cumprimento do prazo</p>
               </div>
             </div>
             <div class="chart-filter-bar">
+              <label class="chart-filter-field">
+                <span>De</span>
+                <input type="date" id="slaMensalFiltroDataIni" class="form-control">
+              </label>
+              <label class="chart-filter-field">
+                <span>Até</span>
+                <input type="date" id="slaMensalFiltroDataFim" class="form-control">
+              </label>
               <label class="chart-filter-field">
                 <span>Colaborador</span>
                 <select id="slaMensalColaborador" class="form-control" style="width: 220px;">
                   <option value="">Todos</option>
                 </select>
               </label>
+              <button type="button" class="btn btn-secondary chart-filter-clear" id="slaMensalFiltroLimpar" title="Volta ao ano vigente">Limpar</button>
             </div>
             <div class="chart-canvas-wrapper" style="height: 320px;">
               <canvas id="chartSlaMensal"></canvas>
@@ -485,7 +494,7 @@
             <div class="chart-card-header">
               <div>
                 <h3 class="chart-card-title">Tipo de Demanda</h3>
-                <p class="chart-card-subtitle">Volume dentro e fora do prazo por tipo de demanda (Ofícios, Procon, Parlamentar, etc.) · segue o colaborador escolhido no gráfico acima</p>
+                <p class="chart-card-subtitle">Volume dentro e fora do prazo por tipo de demanda (Ofícios, Procon, Parlamentar, etc.) · segue o período e o colaborador escolhidos no gráfico acima</p>
               </div>
             </div>
             <div class="chart-canvas-wrapper" style="height: 320px;">

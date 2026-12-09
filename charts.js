@@ -1034,21 +1034,36 @@ class ChartsManager {
       this.updateSlaMensalChart(this.slaMensalRecords || []);
       this.updateSlaTipoChart(this.slaTipoRecords || []);
     });
+    // Periodo De/Ate (padrao: ano vigente)
+    // O periodo deste grafico tambem comanda o grafico Tipo de Demanda (aba Prazos)
+    this.bindTimelinePeriodo('slaMensalFiltro', () => {
+      this.updateSlaMensalChart(this.slaMensalRecords || []);
+      this.updateSlaTipoChart(this.slaTipoRecords || []);
+    });
+    const ini = document.getElementById('slaMensalFiltroDataIni')?.value || '';
+    const fim = document.getElementById('slaMensalFiltroDataFim')?.value || '';
     const hoje = new Date();
     hoje.setHours(0, 0, 0, 0);
     const dentro = {};
     const fora = {};
 
     records.forEach(r => {
-      const d = r.data_recebida || '';
+      const d = (r.data_recebida || '').substring(0, 10);
       if (!/^\d{4}-\d{2}/.test(d)) return;
+      if (ini && d < ini) return;
+      if (fim && d > fim) return;
       const ym = d.substring(0, 7);
       if (colaborador && this.normalizeResponsavel(r) !== colaborador) return;
       const alvo = this.isDentroDoPrazo(r, hoje) ? dentro : fora;
       alvo[ym] = (alvo[ym] || 0) + 1;
     });
 
-    const meses = [...new Set([...Object.keys(dentro), ...Object.keys(fora)])].sort().slice(-12); // Ultimos 12 meses
+    // Eixo: todos os meses do periodo (inclusive os sem demandas)
+    const presentes = [...new Set([...Object.keys(dentro), ...Object.keys(fora)])].sort();
+    const meses = this.mesesEntre(
+      ini ? ini.substring(0, 7) : presentes[0],
+      fim ? fim.substring(0, 7) : presentes[presentes.length - 1]
+    );
     chart.data.labels = meses.map(ym => this.formatYearMonth(ym));
     chart.data.datasets[0].data = meses.map(ym => dentro[ym] || 0);
     chart.data.datasets[1].data = meses.map(ym => fora[ym] || 0);
@@ -1112,11 +1127,19 @@ class ChartsManager {
     hoje.setHours(0, 0, 0, 0);
     const mapa = {}; // { tipo: { dentro, fora } }
 
-    // Usa o colaborador escolhido no grafico Volume Mensal Dentro e Fora do Prazo
+    // Usa o colaborador e o periodo (De/Ate) escolhidos no grafico Volume Mensal Dentro e Fora do Prazo
     const colaborador = document.getElementById('slaMensalColaborador')?.value || '';
+    const ini = document.getElementById('slaMensalFiltroDataIni')?.value || '';
+    const fim = document.getElementById('slaMensalFiltroDataFim')?.value || '';
 
     records.forEach(r => {
       if (colaborador && this.normalizeResponsavel(r) !== colaborador) return;
+      if (ini || fim) {
+        const d = (r.data_recebida || '').substring(0, 10);
+        if (!d) return;
+        if (ini && d < ini) return;
+        if (fim && d > fim) return;
+      }
       const t = this.normalizeTipo(r);
       mapa[t] = mapa[t] || { dentro: 0, fora: 0 };
       if (this.isDentroDoPrazo(r, hoje)) mapa[t].dentro++;
@@ -1155,9 +1178,9 @@ class ChartsManager {
       else if (s === 'Redirecionado') respMap[resp].redirecionado++;
     });
 
+    // Todos os colaboradores, do maior para o menor volume
     const topResps = Object.entries(respMap)
-      .sort((a, b) => b[1].total - a[1].total)
-      .slice(0, 6);
+      .sort((a, b) => b[1].total - a[1].total);
 
     const chart = this.charts.responsavel;
     const nomes = topResps.map(i => i[0]);
@@ -1293,13 +1316,12 @@ class ChartsManager {
     if (fim) fim.value = `${hoje.getFullYear()}-${pad(hoje.getMonth() + 1)}-${pad(hoje.getDate())}`;
   }
 
-  // Liga os campos De/Ate e o botao Limpar de uma Evolucao Mensal (uma vez)
-  bindTimelinePeriodo(prefixo) {
+  // Liga os campos De/Ate e o botao Limpar de um grafico mensal (uma vez)
+  bindTimelinePeriodo(prefixo, rerender = () => this.updateTimelineChart(this.lastRecords || [])) {
     this.timelinePeriodoLigado = this.timelinePeriodoLigado || {};
     if (this.timelinePeriodoLigado[prefixo]) return;
     this.timelinePeriodoLigado[prefixo] = true;
     this.setTimelinePeriodoPadrao(prefixo);
-    const rerender = () => this.updateTimelineChart(this.lastRecords || []);
     document.getElementById(prefixo + 'DataIni')?.addEventListener('change', rerender);
     document.getElementById(prefixo + 'DataFim')?.addEventListener('change', rerender);
     document.getElementById(prefixo + 'Limpar')?.addEventListener('click', () => {

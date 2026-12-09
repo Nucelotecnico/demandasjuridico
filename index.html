@@ -143,6 +143,17 @@
                 <p class="chart-card-subtitle">Histórico de novas solicitações protocoladas</p>
               </div>
             </div>
+            <div class="chart-filter-bar">
+              <label class="chart-filter-field">
+                <span>De</span>
+                <input type="date" id="timelineFiltroDataIni" class="form-control">
+              </label>
+              <label class="chart-filter-field">
+                <span>Até</span>
+                <input type="date" id="timelineFiltroDataFim" class="form-control">
+              </label>
+              <button type="button" class="btn btn-secondary chart-filter-clear" id="timelineFiltroLimpar" title="Volta ao ano vigente">Limpar</button>
+            </div>
             <div class="chart-canvas-wrapper">
               <canvas id="chartTimeline"></canvas>
             </div>
@@ -332,6 +343,17 @@
                 <h3 class="chart-card-title">Evolução Mensal de Entrada</h3>
                 <p class="chart-card-subtitle">Histórico de novas solicitações protocoladas · clique numa barra para ver os tipos de demanda do mês</p>
               </div>
+            </div>
+            <div class="chart-filter-bar">
+              <label class="chart-filter-field">
+                <span>De</span>
+                <input type="date" id="timelineProdFiltroDataIni" class="form-control">
+              </label>
+              <label class="chart-filter-field">
+                <span>Até</span>
+                <input type="date" id="timelineProdFiltroDataFim" class="form-control">
+              </label>
+              <button type="button" class="btn btn-secondary chart-filter-clear" id="timelineProdFiltroLimpar" title="Volta ao ano vigente">Limpar</button>
             </div>
             <div class="chart-focus-chip" id="timelineProdFoco" hidden>
               <span>Responsável: <strong id="timelineProdFocoNome"></strong></span>

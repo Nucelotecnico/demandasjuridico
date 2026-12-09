@@ -251,19 +251,37 @@ class StorageService {
       throw new Error('Supabase não conectado. Configure a URL e a Anon Public Key.');
     }
 
-    try {
-      const { data, error } = await client
-        .from(this.tableName)
-        .select('*')
-        .order('data_recebida', { ascending: false });
-
-      if (error) {
-        console.warn('Tentativa com ordenação falhou, tentando leitura direta:', error);
-        const fallback = await client.from(this.tableName).select('*');
-        if (fallback.error) throw fallback.error;
-        return fallback.data || [];
+    // O Supabase devolve no maximo 1000 linhas por consulta (limite "Max Rows" da API).
+    // Por isso a leitura e feita em blocos ate acabar. O desempate por id garante uma
+    // ordem estavel entre os blocos, sem repetir nem pular demandas.
+    const TAMANHO_BLOCO = 1000;
+    const lerTudo = async (comOrdenacao) => {
+      const todas = [];
+      let inicio = 0;
+      while (true) {
+        let query = client.from(this.tableName).select('*');
+        query = comOrdenacao
+          ? query.order('data_recebida', { ascending: false }).order('id', { ascending: true })
+          : query.order('id', { ascending: true });
+        const { data, error } = await query.range(inicio, inicio + TAMANHO_BLOCO - 1);
+        if (error) throw error;
+        const bloco = data || [];
+        // Bloco vazio = acabou. Avanca pelo tamanho realmente recebido, assim funciona
+        // mesmo que o limite do servidor seja menor que TAMANHO_BLOCO.
+        if (bloco.length === 0) break;
+        todas.push(...bloco);
+        inicio += bloco.length;
       }
-      return data || [];
+      return todas;
+    };
+
+    try {
+      try {
+        return await lerTudo(true);
+      } catch (error) {
+        console.warn('Tentativa com ordenação falhou, tentando leitura direta:', error);
+        return await lerTudo(false);
+      }
     } catch (err) {
       console.error('Erro ao ler demandas do Supabase:', this.formatError(err));
       throw new Error(this.formatError(err));

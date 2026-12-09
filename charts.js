@@ -1283,42 +1283,86 @@ class ChartsManager {
     this.updateFilteredChart('categoria', records);
   }
 
-  // Painel: sempre todos os registros. Produtividade: filtra pelo colaborador em foco
+  // Periodo padrao da Evolucao Mensal: ano vigente (1o de janeiro ate hoje)
+  setTimelinePeriodoPadrao(prefixo) {
+    const ini = document.getElementById(prefixo + 'DataIni');
+    const fim = document.getElementById(prefixo + 'DataFim');
+    const hoje = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    if (ini) ini.value = `${hoje.getFullYear()}-01-01`;
+    if (fim) fim.value = `${hoje.getFullYear()}-${pad(hoje.getMonth() + 1)}-${pad(hoje.getDate())}`;
+  }
+
+  // Liga os campos De/Ate e o botao Limpar de uma Evolucao Mensal (uma vez)
+  bindTimelinePeriodo(prefixo) {
+    this.timelinePeriodoLigado = this.timelinePeriodoLigado || {};
+    if (this.timelinePeriodoLigado[prefixo]) return;
+    this.timelinePeriodoLigado[prefixo] = true;
+    this.setTimelinePeriodoPadrao(prefixo);
+    const rerender = () => this.updateTimelineChart(this.lastRecords || []);
+    document.getElementById(prefixo + 'DataIni')?.addEventListener('change', rerender);
+    document.getElementById(prefixo + 'DataFim')?.addEventListener('change', rerender);
+    document.getElementById(prefixo + 'Limpar')?.addEventListener('click', () => {
+      this.setTimelinePeriodoPadrao(prefixo);
+      rerender();
+    });
+  }
+
+  // Meses ('AAAA-MM') entre duas datas, em sequencia continua
+  mesesEntre(inicio, final) {
+    const meses = [];
+    if (!inicio || !final || inicio > final) return meses;
+    let [a, m] = inicio.split('-').map(Number);
+    const [af, mf] = final.split('-').map(Number);
+    while ((a < af || (a === af && m <= mf)) && meses.length < 240) {
+      meses.push(`${a}-${String(m).padStart(2, '0')}`);
+      m++;
+      if (m > 12) { m = 1; a++; }
+    }
+    return meses;
+  }
+
+  // Evolucao Mensal: cada grafico tem seu proprio periodo (De/Ate, padrao = ano vigente).
+  // Painel: todos os registros. Produtividade: filtra pelo colaborador em foco.
   updateTimelineChart(records) {
     this.lastRecords = records;
-    const alvos = [this.charts.timeline, this.charts.timelineProd].filter(Boolean);
-    if (!alvos.length) return;
-    const monthMap = {};
-    const monthMapFoco = {};
     const foco = this.responsavelFoco;
+    const alvos = [
+      { chart: this.charts.timeline, prefixo: 'timelineFiltro', isProd: false },
+      { chart: this.charts.timelineProd, prefixo: 'timelineProdFiltro', isProd: true }
+    ].filter(a => a.chart);
 
-    records.forEach(r => {
-      if (r.data_recebida && r.data_recebida.length >= 7) {
-        const ym = r.data_recebida.substring(0, 7); // 'AAAA-MM'
-        monthMap[ym] = (monthMap[ym] || 0) + 1;
-        if (foco && this.normalizeResponsavel(r) === foco) {
-          monthMapFoco[ym] = (monthMapFoco[ym] || 0) + 1;
-        }
-      }
-    });
-
-    const sortedMonths = Object.keys(monthMap).sort().slice(-8); // Ultimos 8 meses
-    const labels = sortedMonths.map(ym => {
-      const [ano, mes] = ym.split('-');
-      const meses = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
-      return `${meses[parseInt(mes, 10) - 1] || mes}/${ano.substring(2)}`;
-    });
-
-    this.timelineMonths = sortedMonths;
-    alvos.forEach(chart => {
-      const isProd = chart === this.charts.timelineProd;
+    alvos.forEach(({ chart, prefixo, isProd }) => {
+      this.bindTimelinePeriodo(prefixo);
+      const ini = document.getElementById(prefixo + 'DataIni')?.value || '';
+      const fim = document.getElementById(prefixo + 'DataFim')?.value || '';
       const filtrar = foco && isProd;
-      chart.data.labels = labels;
+
+      const monthMap = {};
+      records.forEach(r => {
+        const d = (r.data_recebida || '').substring(0, 10);
+        if (!/^\d{4}-\d{2}/.test(d)) return;
+        if (ini && d < ini) return;
+        if (fim && d > fim) return;
+        if (filtrar && this.normalizeResponsavel(r) !== foco) return;
+        const ym = d.substring(0, 7);
+        monthMap[ym] = (monthMap[ym] || 0) + 1;
+      });
+
+      // Eixo: todos os meses do periodo (inclusive os sem demandas)
+      const presentes = Object.keys(monthMap).sort();
+      const meses = this.mesesEntre(
+        ini ? ini.substring(0, 7) : presentes[0],
+        fim ? fim.substring(0, 7) : presentes[presentes.length - 1]
+      );
+
+      if (isProd) this.timelineMonths = meses;
+      chart.data.labels = meses.map(ym => this.formatYearMonth(ym));
       chart.data.datasets[0].label = filtrar ? `Demandas de ${foco}` : 'Novas Demandas Recebidas';
-      chart.data.datasets[0].data = sortedMonths.map(k => (filtrar ? monthMapFoco[k] || 0 : monthMap[k]));
+      chart.data.datasets[0].data = meses.map(k => monthMap[k] || 0);
       // Mes em foco (somente Produtividade): demais barras ficam esmaecidas
       chart.data.datasets[0].backgroundColor = isProd && this.mesFoco
-        ? sortedMonths.map(k => (k === this.mesFoco ? '#008542' : '#B7D9C6'))
+        ? meses.map(k => (k === this.mesFoco ? '#008542' : '#B7D9C6'))
         : '#008542';
       chart.update();
     });
